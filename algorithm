@@ -5,8 +5,10 @@ def decode_to_linear(matrix):
     n = len(matrix)
     m = len(matrix[0])
     a = []
-    for i in range(n):
-        a += matrix[i]
+    # it didn't want to unpack it, so i rewrote this part
+    for i in matrix:
+        for j in i:
+            a.append(j)
     return (n, m, a)
 
 
