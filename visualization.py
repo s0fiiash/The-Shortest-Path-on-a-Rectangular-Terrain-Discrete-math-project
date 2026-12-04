@@ -7,12 +7,12 @@ from test_map_gen import generate_map
 
 st.set_page_config(page_title="Visualization", page_icon="🏔️")
 
-STEP = 10
+STEP = 1
 
 with st.sidebar:
     st.title("Генератор карти")
 
-    size = st.slider("Розмір карти", 50, 5000, 200)
+    size = st.slider("Розмір карти", 50, 500, 67)
     seed = st.number_input("Seed", 0, 1000000, 67)
     smooth = st.number_input("Smoothing", 0, 30, 6)
 
@@ -21,7 +21,6 @@ with st.sidebar:
 
 if "M" in st.session_state:
     M = st.session_state["M"]
-    fig = go.Figure(go.Surface(z=M))
 
     n, m = M.shape
 
@@ -30,10 +29,7 @@ if "M" in st.session_state:
 
     path, total = a_star(start, finish, M, STEP)
 
-    x_axis = np.arange(m) * STEP
-    y_axis = np.arange(n) * STEP
-
-    fig = go.Figure(go.Surface(x=x_axis, y=y_axis, z=M))
+    fig = go.Figure(go.Surface(z=M))
 
     if path:
         rows = np.array([p[0] for p in path])
@@ -50,7 +46,7 @@ if "M" in st.session_state:
         )
 
     fig.update_layout(
-        height=700,
         scene=dict(aspectratio=dict(x=1, y=1, z=0.3)),
+        height=800,
     )
     st.plotly_chart(fig)
