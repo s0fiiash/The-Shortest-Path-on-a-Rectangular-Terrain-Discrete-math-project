@@ -183,4 +183,3 @@ def a_star(start, finish, matrix, step, use_heuristic=True):
 if __name__ == '__main__':
     import doctest
     print(doctest.testmod())
-test.testmod())
