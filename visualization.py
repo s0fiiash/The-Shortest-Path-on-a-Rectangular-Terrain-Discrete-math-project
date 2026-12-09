@@ -39,10 +39,11 @@ with st.sidebar:
 
     st.subheader("Точки")
 
-    ai = st.number_input("A: X", 0, n - 1, 0, key=f"ai_{n}_{m}")
-    aj = st.number_input("A: Y", 0, m - 1, 0, key=f"aj_{n}_{m}")
-    bi = st.number_input("B: X", 0, n - 1, n - 1, key=f"bi_{n}_{m}")
-    bj = st.number_input("B: Y", 0, m - 1, m - 1, key=f"bj_{n}_{m}")
+    aj = st.number_input("A: X", 0, m - 1, 0, key=f"aj_{n}_{m}")
+    ai = st.number_input("A: Y", 0, n - 1, 0, key=f"ai_{n}_{m}")
+
+    bj = st.number_input("B: X", 0, m - 1, m - 1, key=f"bj_{n}_{m}")
+    bi = st.number_input("B: Y", 0, n - 1, n - 1, key=f"bi_{n}_{m}")
 
     run = st.button("Запустити алгоритм", type="primary")
 
