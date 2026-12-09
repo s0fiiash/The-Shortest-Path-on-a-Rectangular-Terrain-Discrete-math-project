@@ -5,11 +5,20 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from algorithm import a_star
+from algorithm_numba import a_star as a_star_jit
 from test_map_gen import generate_map
 
 MAX_RES = 100
 
 st.set_page_config(page_title="Visualization", page_icon="🫃")
+
+@st.cache_resource
+def warmup():
+    tiny = np.zeros((3, 3))
+    a_star_jit((0, 0), (2, 2), tiny, 1.0)
+
+
+warmup()
 
 with st.sidebar:
     st.title("Генератор карти")
@@ -36,6 +45,7 @@ with st.sidebar:
 
     step = st.number_input("Step", min_value=0.1, value=100.0, step=1.0)
     algo = st.radio("Алгоритм", ["A*", "Дейкстра"])
+    jit = st.radio("JIT", ["true", "false"])
 
     st.subheader("Точки")
 
@@ -52,9 +62,14 @@ start, finish = (int(ai), int(aj)), (int(bi), int(bj))
 if run:
     with st.spinner("Рахую шлях..."):
         t = time.perf_counter()
-        path, total = a_star(
-            start, finish, M.tolist(), step, use_heuristic=(algo == "A*")
-        )
+        if jit == "true":
+            path, total = a_star_jit(
+                start, finish, M, step, use_heuristic=(algo == "A*")
+            )
+        else:
+            path, total = a_star(
+                start, finish, M.tolist(), step, use_heuristic=(algo == "A*")
+            )
         elapsed = time.perf_counter() - t
     st.session_state["result"] = {
         "start": start,
