@@ -1,4 +1,3 @@
-#REWRITE
 import heapq
 
 def decode_to_linear(matrix):
@@ -21,7 +20,6 @@ def decode_to_linear(matrix):
     n = len(matrix)
     m = len(matrix[0])
     a = []
-    # it didn't want to unpack it, so i rewrote this part
     for i in matrix:
         for j in i:
             a.append(j)
@@ -40,7 +38,7 @@ def get_in(m, i, j):
     return i * m + j
 
 
-def weight(step, h1, h2):
+def weight(step, h1, h2, speed=0.0, coef_up=0.8, coef_down=1.1):
     """
     Довжина ребра між сусідніми клітинками з урахуванням різниці висот.
 
@@ -55,31 +53,37 @@ def weight(step, h1, h2):
     >>> round(weight(1, 0, 1), 4)
     1.4142
     """
-    return (step ** 2 + (h1 - h2) ** 2)**0.5
+    length = (step ** 2 + (h1 - h2) ** 2) ** 0.5
+    if speed <= 0:
+        return length
+    if h2 > h1:
+        return length / (speed * coef_up)
+    if h2 < h1:
+        return length / (speed * coef_down)
+    return length / speed
 
 
-def heuristic(m, step, linear_matrix, ver, finish):
+def heuristic(m, step, ver, finish, max_speed=0.0):
     """
-    Евристика: манхеттенська відстань * крок разом з різницею висот.
+    Евристика: манхеттенська відстань * крок (у режимі часу ділиться на макс. швидкість).
 
-    >>> heuristic(3, 1, [0] * 9, 0, 8)
+    >>> heuristic(3, 1, 0, 8)
     4.0
-    >>> heuristic(3, 1, [0] * 9, 5, 5)
+    >>> heuristic(3, 1, 5, 5)
     0.0
-    >>> heuristic(3, 1.5, [0, 0, 4, 0, 0, 0, 0, 0, 0], 0, 2)
-    5.0
-    >>> heuristic(2, 2, [1] * 6, 0, 4)
+    >>> heuristic(3, 1.5, 0, 2)
+    3.0
+    >>> heuristic(2, 2, 0, 4)
     4.0
-    >>> heuristic(2, 0, [0, 0, 0, 7], 0, 3)
-    7.0
-    >>> heuristic(3, 3, [0, 4, 0, 0, 0, 0, 0, 0, 0], 0, 1)
-    5.0
+    >>> heuristic(3, 3, 0, 1)
+    3.0
+    >>> heuristic(3, 1, 0, 8, max_speed=2)
+    2.0
     """
     i1, j1 = ver // m, ver % m
     i2, j2 = finish // m, finish % m
-    d = abs(i1 - i2) + abs(j1 - j2)
-    dh = linear_matrix[ver] - linear_matrix[finish]
-    return ((d * step) ** 2 + dh ** 2)**0.5
+    dist = (abs(i1 - i2) + abs(j1 - j2)) * float(step)
+    return dist / max_speed if max_speed > 0 else dist
 
 
 def ways(x, n, m):
@@ -108,7 +112,8 @@ def ways(x, n, m):
     return ret
 
 
-def a_star(start, finish, matrix, step, use_heuristic=True):
+def a_star(start, finish, matrix, step, use_heuristic=True,find_fastest=False,avg_speed=5,
+           coef_up=0.8,coef_down=1.1):
     """
     Пошук найкоротшого шляху; повертає (шлях, довжина).
 
@@ -139,6 +144,8 @@ def a_star(start, finish, matrix, step, use_heuristic=True):
     >>> a_star((0, 0), (0, 1), [[0, 0]], 5)
     ([(0, 0), (0, 1)], 5.0)
     """
+    speed = avg_speed/3.6*find_fastest
+    max_speed = speed * max(1.0, coef_up, coef_down)
     heap = []
     n, m, linear_matrix = decode_to_linear(matrix)
     start = get_in(m, start[0], start[1])
@@ -161,12 +168,13 @@ def a_star(start, finish, matrix, step, use_heuristic=True):
         for ver in ways(x, n, m):
             if ver in vis:
                 continue
-            new_dist = g + weight(step, linear_matrix[x], linear_matrix[ver])
+            new_dist = g + weight(step, linear_matrix[x], linear_matrix[ver],
+                                speed,coef_up,coef_down)
             if new_dist < dist[ver]:
                 dist[ver] = new_dist
                 parent[ver] = x
                 if use_heuristic:
-                    h = heuristic(m, step, linear_matrix, ver, finish)
+                    h = heuristic(m, step, ver, finish, max_speed)
                 else:
                     h=0.0
                 heapq.heappush(heap, (new_dist + h, new_dist, ver))
