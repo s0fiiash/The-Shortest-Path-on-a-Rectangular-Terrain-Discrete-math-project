@@ -160,6 +160,7 @@ def a_star(start, finish, matrix, step, use_heuristic=True,find_fastest=False,av
 
     while len(heap):
         f, g, x = heapq.heappop(heap)
+        g=abs(g)
         if x in vis:
             continue
         vis.add(x)
@@ -177,7 +178,7 @@ def a_star(start, finish, matrix, step, use_heuristic=True,find_fastest=False,av
                     h = heuristic(m, step, ver, finish, max_speed)
                 else:
                     h=0.0
-                heapq.heappush(heap, (new_dist + h, new_dist, ver))
+                heapq.heappush(heap, (new_dist + h, -new_dist, ver))
 
     path = []
     x = finish
