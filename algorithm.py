@@ -112,7 +112,7 @@ def ways(x, n, m):
     return ret
 
 
-def a_star(start, finish, matrix, step, use_heuristic=True,find_fastest=False,avg_speed=5,
+def a_star(start, finish, matrix, step, use_heuristic=True,find_fastest=False,avg_speed=3,
            coef_up=0.8,coef_down=1.1):
     """
     Пошук найкоротшого шляху; повертає (шлях, довжина).
