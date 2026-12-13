@@ -58,6 +58,27 @@ def weight(step, h1, h2):
 
 
 @njit(cache=True)
+def weight_time(step, h1, h2, speed, coef_up, coef_down):
+    """
+    Час проходу ребра (як weight з speed > 0 в algorithm.py):
+    довжина / (швидкість * коефіцієнт підйому або спуску).
+
+    >>> weight_time(3, 0, 4, 1.0, 0.8, 1.1)
+    6.25
+    >>> round(weight_time(3, 4, 0, 1.0, 0.8, 1.1), 4)
+    4.5455
+    >>> weight_time(4, 1, 1, 2.0, 0.8, 1.1)
+    2.0
+    """
+    length = math.sqrt(float(step) ** 2 + (h1 - h2) ** 2)
+    if h2 > h1:
+        return length / (speed * coef_up)
+    if h2 < h1:
+        return length / (speed * coef_down)
+    return length / speed
+
+
+@njit(cache=True)
 def heuristic(m, step, linear_matrix, ver, finish):
     """
     Евристика: манхеттенська відстань * крок разом з різницею висот.
@@ -109,16 +130,29 @@ def ways(x, n, m):
 
 
 @njit(cache=True)
-def _a_star_jit(start, finish, matrix, step, use_heuristic):
+def _a_star_jit(start, finish, matrix, step, use_heuristic,
+                speed=0.0, coef_up=0.8, coef_down=1.1):
+    """
+    speed > 0 - шукаємо найшвидший шлях (вага ребра = час, weight_time),
+    speed = 0 - найкоротший (вага ребра = довжина, weight).
+    Повертає (шлях, вартість, скільки клітинок дістали з черги).
+    """
     n, m, linear_matrix = decode_to_linear(matrix)
     s = get_in(m, start[0], start[1])
     f = get_in(m, finish[0], finish[1])
+
+    fastest = speed > 0
+    # у режимі часу евристика = відстань / найбільша можлива швидкість
+    h_div = 1.0
+    if fastest:
+        h_div = speed * max(1.0, coef_up, coef_down)
 
     size = n * m
     dist = np.full(size, 1e18)
     parent = np.full(size, -1, dtype=np.int64)
     vis = np.zeros(size, dtype=np.bool_)
     dist[s] = 0.0
+    processed = 0
 
     heap = [(0.0, 0.0, s)]
 
@@ -127,18 +161,24 @@ def _a_star_jit(start, finish, matrix, step, use_heuristic):
         if vis[x]:
             continue
         vis[x] = True
+        processed += 1
         if x == f:
             break
         for ver in ways(x, n, m):
             if vis[ver]:
                 continue
-            new_dist = g + weight(step, linear_matrix[x], linear_matrix[ver])
+            if fastest:
+                w = weight_time(step, linear_matrix[x], linear_matrix[ver],
+                                speed, coef_up, coef_down)
+            else:
+                w = weight(step, linear_matrix[x], linear_matrix[ver])
+            new_dist = g + w
             if new_dist < dist[ver]:
                 dist[ver] = new_dist
                 parent[ver] = x
                 h = 0.0
                 if use_heuristic:
-                    h = heuristic(m, step, linear_matrix, ver, f)
+                    h = heuristic(m, step, linear_matrix, ver, f) / h_div
                 heapq.heappush(heap, (new_dist + h, new_dist, ver))
 
     path = [(f // m, f % m)]
@@ -147,13 +187,26 @@ def _a_star_jit(start, finish, matrix, step, use_heuristic):
         path.append((x // m, x % m))
         x = parent[x]
     path.reverse()
-    return path, dist[f]
+    return path, dist[f], processed
 
 
-def a_star(start, finish, matrix, step, use_heuristic=True):
+def a_star(start, finish, matrix, step, use_heuristic=True, find_fastest=False,
+           avg_speed=3, coef_up=0.8, coef_down=1.1, return_processed=False):
     """
     Пошук найкоротшого шляху; повертає (шлях, довжина).
     Обгортка: готує дані для JIT-функції (звичайні списки теж підходять).
+
+    find_fastest=True - найшвидший шлях, як в algorithm.py: avg_speed у км/год,
+    на підйомі швидкість * coef_up, на спуску * coef_down; повертає (шлях, час у с).
+    return_processed=True - третім значенням ще й кількість оброблених клітинок.
+
+    Найшвидший шлях: на рівному 2 кроки по 3 м при 3.6 км/год (1 м/с) = 6 с:
+    >>> a_star((0, 0), (0, 2), [[0, 0, 0]], 3, find_fastest=True, avg_speed=3.6)
+    ([(0, 0), (0, 1), (0, 2)], 6.0)
+
+    Кількість оброблених клітинок:
+    >>> a_star((1, 0), (1, 2), [[0] * 3] * 3, 1, return_processed=True)
+    ([(1, 0), (1, 1), (1, 2)], 2.0, 3)
 
     Старт збігається з фінішем:
     >>> a_star((0, 0), (0, 0), [[0]], 1)
@@ -183,20 +236,26 @@ def a_star(start, finish, matrix, step, use_heuristic=True):
     ([(0, 0), (0, 1)], 5.0)
     """
     arr = np.ascontiguousarray(matrix, dtype=np.float64)
-    path, d = _a_star_jit(
+    speed = avg_speed / 3.6 if find_fastest else 0.0
+    path, d, processed = _a_star_jit(
         (int(start[0]), int(start[1])),
         (int(finish[0]), int(finish[1])),
         arr,
         float(step),
         bool(use_heuristic),
+        float(speed),
+        float(coef_up),
+        float(coef_down),
     )
+    if return_processed:
+        return path, d, processed
     return path, d
 
 
 # doctest не бачить docstring у jit-функцій, тому тестуємо їхні py_func
 __test__ = {
     name: globals()[name].py_func
-    for name in ("decode_to_linear", "get_in", "weight", "heuristic", "ways")
+    for name in ("decode_to_linear", "get_in", "weight", "weight_time", "heuristic", "ways")
 }
 
 
