@@ -4,8 +4,8 @@ import math
 import statistics
 import time
 
-from generate_map import generate_map
-from a_star import a_star
+from test_map_gen import generate_map
+from algorithm import a_star
 
 
 RUN_HEAVY = False
