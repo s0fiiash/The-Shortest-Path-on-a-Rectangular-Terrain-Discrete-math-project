@@ -10,6 +10,12 @@ import subprocess
 import sys
 import time
 
+def point(text):
+    try:
+        i, j = text.split(",")
+        return int(i), int(j)
+    except ValueError:
+        raise argparse.ArgumentTypeError("очікується формат ROW,COL, наприклад 0,0")
 
 def parse_args():
     p = argparse.ArgumentParser(
@@ -24,8 +30,9 @@ def parse_args():
     p.add_argument("--smooth", type=int, default=67)
     p.add_argument("--algo", choices=["astar", "dijkstra", "both"], default="astar")
     p.add_argument("--no-jit", action="store_true")
-    p.add_argument("--start", type=tuple)
-    p.add_argument("--finish", type=tuple)
+    p.add_argument("--terrain", choices=["plain", "hills", "mountains"], default="plain")
+    p.add_argument("--start", type=point, default=None, help="ROW,COL (за замовчуванням 0,0)")
+    p.add_argument("--finish", type=point, default=None, help="ROW,COL (за замовчуванням правий нижній кут)")
 
     return p.parse_args()
 
@@ -35,8 +42,12 @@ def run_cli(args):
     from test_map_gen import generate_map
 
     n = args.size
-    M = generate_map(n, n, args.seed, smooth=args.smooth)
-    start, finish = (0, 0), (n - 1, n - 1)
+    M = generate_map(n, n, args.seed, smooth=args.smooth, terrain=args.terrain)
+    start = args.start or (0, 0)
+    finish = args.finish or (n - 1, n - 1)
+    for name, (i, j) in (("start", start), ("finish", finish)):
+        if not (0 <= i < n and 0 <= j < n):
+            sys.exit(f"{name} {(i, j)} поза картою {n}x{n}")
 
     if args.no_jit:
         from algorithm import a_star
