@@ -25,11 +25,12 @@ with st.sidebar:
 
     size = st.slider("Розмір карти", 50, 5000, 67)
     seed = st.number_input("Seed", 0, 1000000, 67)
+    terrain = st.radio("Рельєф", ["plain", "hills", "mountains"])
     smooth = st.number_input("Smoothing", 0, 100, 67)
 
     if st.button("Згенерувати"):
         try:
-            st.session_state["M"] = generate_map(size, size, int(seed), smooth=smooth)
+            st.session_state["M"] = generate_map(size, size, int(seed), smooth=smooth, terrain=terrain)
         except MemoryError:
             st.error("Не вистачило пам'яті. Зменште розмір карти.")
             st.stop()
