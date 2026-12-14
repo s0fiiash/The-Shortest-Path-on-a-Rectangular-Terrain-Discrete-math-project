@@ -5,10 +5,7 @@
 import numpy as np
 
 
-# Типи рельєфу для generate_map(..., terrain=...)
-#   cell       - через скільки клітинок стоять опорні точки (більше = ширші горби)
-#   layers     - скільки шарів накладаємо (більше = більше дрібних деталей)
-#   max_height - найбільша висота, м
+
 TERRAINS = {
     "plain":     {"cell": 400, "layers": 2, "max_height": 60},
     "hills":     {"cell": 120, "layers": 4, "max_height": 1200},
@@ -26,19 +23,15 @@ def smooth_layer(rng, rows, cols, cell):
     >>> layer.shape, bool(layer.min() >= 0), bool(layer.max() <= 1)
     ((50, 70), True, True)
     """
-    # маленька таблиця випадкових чисел - висоти в опорних точках
     small = rng.random((rows // cell + 2, cols // cell + 2))
 
-    # де стоять опорні точки на великій карті: 0, cell, 2*cell, ...
     points_r = np.arange(small.shape[0]) * cell
     points_c = np.arange(small.shape[1]) * cell
 
-    # 1) розтягуємо кожен рядок маленької таблиці до cols клітинок
     wide = np.zeros((small.shape[0], cols))
     for i in range(small.shape[0]):
         wide[i] = np.interp(np.arange(cols), points_c, small[i])
 
-    # 2) розтягуємо кожен стовпчик до rows клітинок
     layer = np.zeros((rows, cols))
     for j in range(cols):
         layer[:, j] = np.interp(np.arange(rows), points_r, wide[:, j])
@@ -75,24 +68,20 @@ def generate_map(rows, cols, seed=67, max_height=10000, smooth=30,
         cell = settings["cell"]
         strength = 1.0
 
-        # кожен наступний шар: удвічі дрібніші горби і удвічі слабший
         for _ in range(settings["layers"]):
             M += strength * smooth_layer(rng, rows, cols, cell)
             strength /= 2
             cell = max(1, cell // 2)
 
-        # переводимо висоти в діапазон [0, 1]
         M = M - M.min()
         if M.max() > 0:
             M = M / M.max()
 
-        # у горах підносимо до квадрата: долини ширші, вершини гостріші
         if terrain == "mountains":
             M = M ** 2
 
         return M * settings["max_height"]
 
-    # стара генерація
     rng = np.random.default_rng(seed)
     M = rng.random((rows, cols))
 
