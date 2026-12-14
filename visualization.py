@@ -88,6 +88,9 @@ if run:
             elapsed = time.perf_counter() - t
     except MemoryError:
         st.error("Не вистачило пам'яті. Зменште розмір карти.")
+        st.stop()    
+    except ValueError:
+        st.error("Від'ємні значення у матриці.")
         st.stop()
 
     st.session_state["result"] = {
