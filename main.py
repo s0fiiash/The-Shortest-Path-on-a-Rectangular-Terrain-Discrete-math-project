@@ -34,9 +34,14 @@ def parse_args():
     p.add_argument("--start", type=point, default=None, help="ROW,COL (за замовчуванням 0,0)")
     p.add_argument("--finish", type=point, default=None, help="ROW,COL (за замовчуванням правий нижній кут)")
     p.add_argument("--step", type=int, default=1)
+    p.add_argument("--save-path", help="зберегти знайдений шлях у файл")
 
     return p.parse_args()
 
+def save_path(path, filename):
+    with open(filename, "w", encoding="utf-8") as f:
+        for i, j in path:
+            f.write(f"{i},{j}\n")
 
 def run_cli(args):
     import numpy as np
@@ -70,6 +75,14 @@ def run_cli(args):
         t = time.perf_counter()
         path, total = a_star(start, finish, data, args.step, use_heuristic=use_h)
         print(f"[{name}] відстань: {total:.2f} | час: {time.perf_counter() - t:.3f} с")
+
+        if args.save_path:
+            fname = args.save_path
+            if len(runs) > 1:
+                base, ext = os.path.splitext(fname)
+                fname = f"{base}_{'astar' if use_h else 'dijkstra'}{ext}"
+            save_path(path, fname)
+            print(f"Шлях збережено в {fname}")
 
 
 def main():
