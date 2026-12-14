@@ -33,6 +33,7 @@ def parse_args():
     p.add_argument("--terrain", choices=["plain", "hills", "mountains"], default="plain")
     p.add_argument("--start", type=point, default=None, help="ROW,COL (за замовчуванням 0,0)")
     p.add_argument("--finish", type=point, default=None, help="ROW,COL (за замовчуванням правий нижній кут)")
+    p.add_argument("--step", type=int, default=1)
 
     return p.parse_args()
 
@@ -67,7 +68,7 @@ def run_cli(args):
 
     for name, use_h in runs:
         t = time.perf_counter()
-        path, total = a_star(start, finish, data, 1.0, use_heuristic=use_h)
+        path, total = a_star(start, finish, data, args.step, use_heuristic=use_h)
         print(f"[{name}] відстань: {total:.2f} | час: {time.perf_counter() - t:.3f} с")
 
 
