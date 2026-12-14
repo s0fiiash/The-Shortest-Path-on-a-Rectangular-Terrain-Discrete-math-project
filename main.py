@@ -40,7 +40,7 @@ def parse_args():
 
 def run_cli(args):
     import numpy as np
-    from test_map_gen import generate_map
+    from generation_and_tests.test_map_gen import generate_map
 
     n = args.size
     M = generate_map(n, n, args.seed, smooth=args.smooth, terrain=args.terrain)

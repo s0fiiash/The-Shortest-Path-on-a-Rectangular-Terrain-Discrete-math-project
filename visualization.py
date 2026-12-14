@@ -7,7 +7,7 @@ import streamlit as st
 from algorithm import a_star
 #from algorithm_numba import a_star as a_star_jit
 from alg_new_func import a_star as a_star_jit
-from test_map_gen import generate_map
+from generation_and_tests.test_map_gen import generate_map
 
 MAX_RES = 200
 

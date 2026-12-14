@@ -6,7 +6,7 @@ A* і Дейкстра (з Numba) на рівнині, пагорбах і го�
 import time
 import statistics
 import algorithm_numba
-from test_map_gen import generate_map
+from generation_and_tests.test_map_gen import generate_map
 
 SIZE = 2000
 MID = SIZE // 2

@@ -1,11 +1,14 @@
-stress_tests/
-
 import math
+import os
 import statistics
+import sys
 import time
 
-from test_map_gen import generate_map
-from algorithm import a_star
+# algorithm.py лежить на рівень вище, у корені репозиторію
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from test_map_gen import generate_map  # noqa: E402
+from algorithm import a_star  # noqa: E402
 
 
 RUN_HEAVY = False
