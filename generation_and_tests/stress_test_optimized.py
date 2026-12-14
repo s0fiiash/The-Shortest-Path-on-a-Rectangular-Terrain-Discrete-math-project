@@ -1,10 +1,5 @@
 """
-Стрес-тест швидкої версії алгоритму (algorithm_numba.py, Numba).
-
-Те саме, що stress_test_first.py, і ще:
-  - перший виклик (Numba компілює) проти другого;
-  - три типи рельєфу і два режими: найкоротший і найшвидший шлях;
-  - карта 5000x5000: генерація + пошук мають вкластися в 15 с.
+Стрес-тест
 
 Запуск з кореня репозиторію:
     python3 generation_and_tests/stress_test_optimized.py
@@ -16,22 +11,23 @@ import statistics
 import sys
 import time
 
-# algorithm.py і algorithm_numba.py лежать на рівень вище, у корені репозиторію
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import algorithm  # noqa: E402  (чистий Python, для перевірки)
-from algorithm_numba import a_star  # noqa: E402
-from test_map_gen import generate_map  # noqa: E402
+import algorithm  
+from algorithm_numba import a_star 
+from test_map_gen import generate_map  
 
 
 RUN_HEAVY = True   # False - без карт 2000 і 5000, щоб тест пройшов швидко
-REPEATS = 3        # скільки разів міряємо, потім беремо медіану
-LIMIT = 15         # ліміт на 5000x5000, секунд
-TERRAINS = [None, "plain", "hills", "mountains"]   # None - стара генерація
+REPEATS = 3        
+LIMIT = 15   
+TERRAINS = [None, "plain", "hills", "mountains"] 
 
 
 def run(matrix, start, finish, step, heuristic=True, fastest=False):
-    """Один запуск a_star: час, довжина, клітинок у шляху, скільки оброблено."""
+    """
+    Один запуск a_star. час, довжина, клітинок у шляху, скільки оброблено.
+    """
     t0 = time.perf_counter()
     path, length, processed = a_star(start, finish, matrix, step,
                                      use_heuristic=heuristic,
@@ -47,12 +43,14 @@ def run(matrix, start, finish, step, heuristic=True, fastest=False):
 
 
 def compare(matrix, start, finish, step, fastest=False, repeats=REPEATS):
-    """A* і Дейкстра на одній карті; час - медіана з repeats запусків."""
+    """
+    A* і Дейкстра на одній карті; час - медіана з repeats запусків.
+    """
     a_times = []
     b_times = []
     for _ in range(repeats):
-        a = run(matrix, start, finish, step, True, fastest)    # A*
-        b = run(matrix, start, finish, step, False, fastest)   # Дейкстра
+        a = run(matrix, start, finish, step, True, fastest)   
+        b = run(matrix, start, finish, step, False, fastest)  
         a_times.append(a["time"])
         b_times.append(b["time"])
     a["time"] = statistics.median(a_times)
@@ -66,7 +64,9 @@ def processed_text(r, total):
 
 
 def print_pair(label, a, b, total):
-    """Друкує результат A* і Дейкстри; повертає True, якщо довжини збіглись."""
+    """
+    Друкує результат A* і Дейкстри; повертає True, якщо довжини збіглись.
+    """
     print(label)
     print(f"  A*:       довжина {a['length']}, клітинок {a['cells']}, "
           f"оброблено {processed_text(a, total)}, {a['time']:.4f} с")
@@ -82,7 +82,6 @@ def print_pair(label, a, b, total):
 
 def first_call():
     print("\n=== 0. Перший виклик проти другого ===")
-    # при першому виклику Numba перекладає код у машинний (або бере його з кешу)
     t0 = time.perf_counter()
     a_star((0, 0), (1, 1), [[0, 0], [0, 0]], 1)
     t1 = time.perf_counter()
@@ -115,7 +114,6 @@ def check_correctness():
             a, b = compare(mat, start, finish, step, fastest, repeats=1)
             same = print_pair(f"{mode}: step={step}, {start} -> {finish}, seed={seed}",
                               a, b, n * n)
-            # та сама задача на чистому Python (algorithm.py)
             py_length = algorithm.a_star(start, finish, mat.tolist(), step,
                                          find_fastest=fastest)[1]
             same_py = math.isclose(a["length"], py_length, rel_tol=1e-9)
@@ -200,7 +198,7 @@ def test_terrains():
     if RUN_HEAVY:
         sizes += [2000, 5000]
     for n in sizes:
-        for terrain in TERRAINS[1:]:          # без старої генерації
+        for terrain in TERRAINS[1:]:         
             mat = generate_map(n, n, terrain=terrain)
             for fastest in [False, True]:
                 mode = "найшвидший" if fastest else "найкоротший"
