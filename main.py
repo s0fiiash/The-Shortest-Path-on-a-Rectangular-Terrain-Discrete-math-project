@@ -55,7 +55,7 @@ def run_cli(args):
 
         data = M.tolist()
     else:
-        from algorithm_numba import a_star
+        from alg_new_func import a_star
 
         data = M
         a_star((0, 0), (2, 2), np.zeros((3, 3)), 1.0)

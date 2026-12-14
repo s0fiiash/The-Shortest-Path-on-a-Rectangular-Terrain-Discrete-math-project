@@ -5,7 +5,8 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from algorithm import a_star
-from algorithm_numba import a_star as a_star_jit
+#from algorithm_numba import a_star as a_star_jit
+from alg_new_func import a_star as a_star_jit
 from test_map_gen import generate_map
 
 MAX_RES = 200
@@ -87,7 +88,7 @@ if run:
             elapsed = time.perf_counter() - t
     except MemoryError:
         st.error("Не вистачило пам'яті. Зменште розмір карти.")
-        st.stop()    
+        st.stop()
     except ValueError:
         st.error("Від'ємні значення у матриці.")
         st.stop()
