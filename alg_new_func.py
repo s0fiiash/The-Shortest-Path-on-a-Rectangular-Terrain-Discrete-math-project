@@ -219,6 +219,27 @@ def compare_finishes(start, finishes, matrix, step, use_heuristic=True):
     return res
 
 
+def read_map(filename):
+    """
+    Читає карту висот з файлу: один рядок файлу = один рядок карти,
+    числа розділені пробілами або комами.
+
+    >>> import os, tempfile
+    >>> fd, name = tempfile.mkstemp(text=True)
+    >>> with os.fdopen(fd, "w") as f:
+    ...     _ = f.write("0 1 2\n3,4,5\n6, 7 8\n")
+    >>> read_map(name)
+    [[0.0, 1.0, 2.0], [3.0, 4.0, 5.0], [6.0, 7.0, 8.0]]
+    >>> os.remove(name)
+    """
+    matrix = []
+    with open(filename, encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                matrix.append([float(x) for x in line.replace(",", " ").split()])
+    return matrix
+
+
 # doctest не бачить docstring у jit-функцій, тому тестуємо їхні py_func
 __test__ = {
     name: globals()[name].py_func
