@@ -144,6 +144,10 @@ def a_star(start, finish, matrix, step, use_heuristic=True,find_fastest=False,av
     >>> a_star((0, 0), (0, 1), [[0, 0]], 5)
     ([(0, 0), (0, 1)], 5.0)
     """
+    for x in matrix:
+        for y in x:
+            if y<0:
+                int('abc')
     speed = avg_speed/3.6*find_fastest
     max_speed = speed * max(1.0, coef_up, coef_down)
     heap = []
